@@ -1,0 +1,41 @@
+name: Terraform CI
+
+# Se dispara solo cuando alguien abre o actualiza un Pull Request hacia main
+on:
+  pull_request:
+    branches: [ "main" ]
+
+# Permiso obligatorio para que GitHub genere el token OIDC para AWS
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  terraform-plan:
+    name: Validar y Planificar
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Clonar repositorio
+        uses: actions/checkout@v4
+
+      - name: Autenticar en AWS via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Instalar Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Verificar formato (terraform fmt)
+        run: terraform fmt -check
+
+      - name: Inicializar Terraform (terraform init)
+        run: terraform init
+
+      - name: Validar sintaxis (terraform validate)
+        run: terraform validate
+
+      - name: Ejecutar plan (terraform plan)
+        run: terraform plan -no-color
